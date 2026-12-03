@@ -21,7 +21,7 @@ cmake==3.27.5
 colorclass==2.2.2
 coloredlogs==15.0.1
 compressed-rtf==1.0.6
-cryptography==41.0.4
+cryptography==50.0.0
 dataclasses-json==0.5.14
 diskcache==5.6.3
 distro==1.8.0
