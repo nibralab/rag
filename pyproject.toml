@@ -44,7 +44,7 @@ llama-cpp-python = "^0.3.38"
 numpy = "^2.4.2"
 sentence-transformers = "^6.3.0"
 # https://stackoverflow.com/questions/76327419/valueerror-libcublas-so-0-9-not-found-in-the-system-path
-torch = "^2.15.0"
+torch = ">=2.15,<3.0"
 transformers = "^5.25.1"
 llama-index-embeddings-huggingface = "^0.9.0"
 llama-index-llms-llama-cpp = "^0.8.0"
