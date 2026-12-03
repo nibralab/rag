@@ -158,7 +158,7 @@ typing_extensions==4.8.0
 tzdata==2023.3
 tzlocal==5.0.1
 unstructured==0.24.1
-urllib3==2.0.4
+urllib3==2.8.0
 uvicorn==0.23.2
 uvloop==0.17.0
 watchfiles==0.20.0
