@@ -1,9 +1,13 @@
+from typing import TYPE_CHECKING
+
 import pytest
 
 from private_gpt.components.vector_store.vector_store_component import (
     VectorStoreComponent,
 )
-from tests.fixtures.mock_injector import MockInjector
+
+if TYPE_CHECKING:
+    from tests.fixtures.mock_injector import MockInjector
 
 
 @pytest.fixture(autouse=True)

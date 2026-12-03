@@ -5,11 +5,11 @@ NOTE: We are not testing the switch based on the config in
       is currently architecture (it is hard to patch the `settings` and the app while
       the tests are directly importing them).
 """
-from typing import Annotated
+
+from typing import TYPE_CHECKING, Annotated
 
 import pytest
 from fastapi import Depends
-from fastapi.testclient import TestClient
 
 from private_gpt.server.utils.auth import (
     NOT_AUTHENTICATED,
@@ -18,9 +18,12 @@ from private_gpt.server.utils.auth import (
 )
 from private_gpt.settings.settings import settings
 
+if TYPE_CHECKING:
+    from fastapi.testclient import TestClient
+
 
 def _copy_simple_authenticated(
-    _simple_authentication: Annotated[bool, Depends(_simple_authentication)]
+    _simple_authentication: Annotated[bool, Depends(_simple_authentication)],
 ) -> bool:
     """Check if the request is authenticated."""
     if not _simple_authentication:

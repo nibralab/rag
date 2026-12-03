@@ -1,12 +1,14 @@
 import time
 import uuid
-from collections.abc import Iterator
-from typing import Literal
+from typing import TYPE_CHECKING, Literal
 
 from llama_index.core.llms import ChatResponse, CompletionResponse
 from pydantic import BaseModel, Field
 
 from private_gpt.server.chunks.chunks_service import Chunk
+
+if TYPE_CHECKING:
+    from collections.abc import Iterator
 
 
 class OpenAIDelta(BaseModel):
@@ -58,7 +60,7 @@ class OpenAICompletion(BaseModel):
         text: str | None,
         finish_reason: str | None = None,
         sources: list[Chunk] | None = None,
-    ) -> "OpenAICompletion":
+    ) -> OpenAICompletion:
         return OpenAICompletion(
             id=str(uuid.uuid4()),
             object="completion",

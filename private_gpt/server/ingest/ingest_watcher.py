@@ -1,16 +1,21 @@
 import os
-from collections.abc import Callable
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from watchdog.events import (
-    DirCreatedEvent,
-    DirModifiedEvent,
     FileCreatedEvent,
     FileModifiedEvent,
     FileSystemEventHandler,
 )
 from watchdog.observers import Observer
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
+
+    from watchdog.events import (
+        DirCreatedEvent,
+        DirModifiedEvent,
+    )
 
 
 class IngestWatcher:

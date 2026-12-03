@@ -1,7 +1,10 @@
-from fastapi.testclient import TestClient
+from typing import TYPE_CHECKING
 
 from private_gpt.open_ai.openai_models import OpenAICompletion, OpenAIMessage
 from private_gpt.server.chat.chat_router import ChatBody
+
+if TYPE_CHECKING:
+    from fastapi.testclient import TestClient
 
 
 def test_chat_route_produces_a_stream(test_client: TestClient) -> None:

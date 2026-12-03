@@ -1,12 +1,11 @@
 """FastAPI app creation, logger configuration and main API routes."""
 
 import logging
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
-from fastapi import Depends, FastAPI, Request
+from fastapi import Depends, FastAPI, Request  # noqa: TC002
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.openapi.utils import get_openapi
-from injector import Injector
 
 from private_gpt.paths import docs_path
 from private_gpt.server.chat.chat_router import chat_router
@@ -16,6 +15,9 @@ from private_gpt.server.embeddings.embeddings_router import embeddings_router
 from private_gpt.server.health.health_router import health_router
 from private_gpt.server.ingest.ingest_router import ingest_router
 from private_gpt.settings.settings import Settings
+
+if TYPE_CHECKING:
+    from injector import Injector
 
 logger = logging.getLogger(__name__)
 

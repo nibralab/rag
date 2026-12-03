@@ -1,9 +1,11 @@
 import tempfile
 from pathlib import Path
+from typing import TYPE_CHECKING
 
-from fastapi.testclient import TestClient
+if TYPE_CHECKING:
+    from fastapi.testclient import TestClient
 
-from tests.fixtures.ingest_helper import IngestHelper
+    from tests.fixtures.ingest_helper import IngestHelper
 
 
 def test_ingest_accepts_txt_files(ingest_helper: IngestHelper) -> None:

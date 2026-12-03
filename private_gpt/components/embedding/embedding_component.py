@@ -1,9 +1,13 @@
+from typing import TYPE_CHECKING
+
 from injector import inject, singleton
-from llama_index.core.base.embeddings.base import BaseEmbedding
 from llama_index.core.embeddings import MockEmbedding
 
 from private_gpt.paths import models_cache_path
-from private_gpt.settings.settings import Settings
+from private_gpt.settings.settings import Settings  # noqa: TC001
+
+if TYPE_CHECKING:
+    from llama_index.core.base.embeddings.base import BaseEmbedding
 
 
 @singleton

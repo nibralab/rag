@@ -1,5 +1,9 @@
+from typing import TYPE_CHECKING
+
 from private_gpt.settings.settings import Settings, settings
-from tests.fixtures.mock_injector import MockInjector
+
+if TYPE_CHECKING:
+    from tests.fixtures.mock_injector import MockInjector
 
 
 def test_settings_are_loaded_and_merged() -> None:

@@ -1,11 +1,15 @@
+from typing import TYPE_CHECKING
+
 import pytest
 from fastapi.testclient import TestClient
 
 from private_gpt.launcher import create_app
-from tests.fixtures.mock_injector import MockInjector
+
+if TYPE_CHECKING:
+    from tests.fixtures.mock_injector import MockInjector
 
 
-@pytest.fixture()
+@pytest.fixture
 def test_client(request: pytest.FixtureRequest, injector: MockInjector) -> TestClient:
     if request is not None and hasattr(request, "param"):
         injector.bind_settings(request.param or {})

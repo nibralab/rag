@@ -1,14 +1,19 @@
-from collections.abc import Callable
-from typing import Any
+from typing import TYPE_CHECKING, Any
 from unittest.mock import MagicMock
 
 import pytest
-from injector import Provider, ScopeDecorator, singleton
+from injector import singleton
 
 from private_gpt.di import create_application_injector
 from private_gpt.settings.settings import Settings, unsafe_settings
 from private_gpt.settings.settings_loader import merge_settings
-from private_gpt.utils.typing import T
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
+
+    from injector import Provider, ScopeDecorator
+
+    from private_gpt.utils.typing import T
 
 
 class MockInjector:
@@ -37,6 +42,6 @@ class MockInjector:
         return self.test_injector.get(interface)
 
 
-@pytest.fixture()
+@pytest.fixture
 def injector() -> MockInjector:
     return MockInjector()

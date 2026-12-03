@@ -5,7 +5,6 @@ from typing import TYPE_CHECKING, Any, AnyStr, Literal
 
 from injector import inject, singleton
 from llama_index.core import (
-    Document,
     Settings,
     SimpleDirectoryReader,
     StorageContext,
@@ -17,16 +16,24 @@ from llama_index.core.readers import StringIterableReader
 from llama_index.core.readers.json import JSONReader
 from pydantic import BaseModel, Field
 
-from private_gpt.components.embedding.embedding_component import EmbeddingComponent
-from private_gpt.components.llm.llm_component import LLMComponent
-from private_gpt.components.node_store.node_store_component import NodeStoreComponent
+from private_gpt.components.embedding.embedding_component import (
+    EmbeddingComponent,  # noqa: TC001
+)
+from private_gpt.components.llm.llm_component import LLMComponent  # noqa: TC001
+from private_gpt.components.node_store.node_store_component import (
+    NodeStoreComponent,  # noqa: TC001
+)
 from private_gpt.components.vector_store.vector_store_component import (
-    VectorStoreComponent,
+    VectorStoreComponent,  # noqa: TC001
 )
 from private_gpt.paths import local_data_path
 
 if TYPE_CHECKING:
+    from llama_index.core import (
+        Document,
+    )
     from llama_index.core.readers.base import BaseReader
+
 
 # Patching the default file reader to support other file types
 FILE_READER_CLS = SimpleDirectoryReader.supported_suffix_fn()

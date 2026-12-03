@@ -1,14 +1,11 @@
 #!/usr/bin/env python3
-import json
-import os
 import glob
-from typing import List
-from dotenv import load_dotenv
+import os
 from multiprocessing import Pool
+from typing import TYPE_CHECKING
 
-from langchain.embeddings.ollama import OllamaEmbeddings
-from tqdm import tqdm
-
+import chromadb
+from dotenv import load_dotenv
 from langchain.document_loaders import (
     CSVLoader,
     EverNoteLoader,
@@ -22,38 +19,41 @@ from langchain.document_loaders import (
     UnstructuredPowerPointLoader,
     UnstructuredWordDocumentLoader,
 )
-
 from langchain.text_splitter import RecursiveCharacterTextSplitter
 from langchain.vectorstores import Chroma
-from langchain.docstore.document import Document
+from tqdm import tqdm
 from txtai import Embeddings
 
 from constants import CHROMA_SETTINGS
-import chromadb
-from chromadb.api.segment import API
-from generic_tasks import OllamaEmbedder
+
+if TYPE_CHECKING:
+    from chromadb.api.segment import API
+    from langchain.docstore.document import Document
+    from langchain.embeddings.ollama import OllamaEmbeddings
 
 # Load environment variables
 load_dotenv()
-CUSTOM_NAME = os.environ.get('CUSTOM_DIR', 'demo')
-CUSTOM_DIR = os.path.join('prototypes', CUSTOM_NAME)
-persist_directory = os.environ.get('PERSIST_DIRECTORY', os.path.join(CUSTOM_DIR, 'db'))
-source_directory = os.environ.get('SOURCE_DIRECTORY', os.path.join(CUSTOM_DIR, 'source_documents'))
+CUSTOM_NAME = os.environ.get("CUSTOM_DIR", "demo")
+CUSTOM_DIR = os.path.join("prototypes", CUSTOM_NAME)
+persist_directory = os.environ.get("PERSIST_DIRECTORY", os.path.join(CUSTOM_DIR, "db"))
+source_directory = os.environ.get(
+    "SOURCE_DIRECTORY", os.path.join(CUSTOM_DIR, "source_documents")
+)
 chunk_size = 500
 chunk_overlap = 50
 
 
 # Custom document loaders
 class MyElmLoader(UnstructuredEmailLoader):
-    """Wrapper to fall back to text/plain when default does not work"""
+    """Wrapper to fall back to text/plain when default does not work."""
 
-    def load(self) -> List[Document]:
-        """Wrapper adding fallback for elm without html"""
+    def load(self) -> list[Document]:
+        """Wrapper adding fallback for elm without html."""
         try:
             try:
                 doc = UnstructuredEmailLoader.load(self)
             except ValueError as e:
-                if 'text/html content not found in email' in str(e):
+                if "text/html content not found in email" in str(e):
                     # Try plain text
                     self.unstructured_kwargs["content_source"] = "text/plain"
                     doc = UnstructuredEmailLoader.load(self)
@@ -86,7 +86,7 @@ LOADER_MAPPING = {
 }
 
 
-def load_single_document(file_path: str) -> List[Document]:
+def load_single_document(file_path: str) -> list[Document]:
     ext = "." + file_path.rsplit(".", 1)[-1].lower()
     if ext in LOADER_MAPPING:
         loader_class, loader_args = LOADER_MAPPING[ext]
@@ -96,10 +96,12 @@ def load_single_document(file_path: str) -> List[Document]:
     raise ValueError(f"Unsupported file extension '{ext}'")
 
 
-def load_documents(source_dir: str, ignored_files: List[str] = []) -> List[Document]:
-    """
-    Loads all documents from the source documents directory, ignoring specified files
-    """
+def load_documents(
+    source_dir: str, ignored_files: list[str] | None = None
+) -> list[Document]:
+    """Load documents from the source directory, skipping any ignored files."""
+    if ignored_files is None:
+        ignored_files = []
     all_files = []
     for ext in LOADER_MAPPING:
         all_files.extend(
@@ -108,22 +110,28 @@ def load_documents(source_dir: str, ignored_files: List[str] = []) -> List[Docum
         all_files.extend(
             glob.glob(os.path.join(source_dir, f"**/*{ext.upper()}"), recursive=True)
         )
-    filtered_files = [file_path for file_path in all_files if file_path not in ignored_files]
+    filtered_files = [
+        file_path for file_path in all_files if file_path not in ignored_files
+    ]
 
     with Pool(processes=os.cpu_count()) as pool:
         results = []
-        with tqdm(total=len(filtered_files), desc='Loading new documents', ncols=160) as pbar:
-            for i, docs in enumerate(pool.imap_unordered(load_single_document, filtered_files)):
+        with tqdm(
+            total=len(filtered_files), desc="Loading new documents", ncols=160
+        ) as pbar:
+            for _i, docs in enumerate(
+                pool.imap_unordered(load_single_document, filtered_files)
+            ):
                 results.extend(docs)
                 pbar.update()
 
     return results
 
 
-def process_documents(ignored_files: List[str] = []) -> List[Document]:
-    """
-    Load documents and split in chunks
-    """
+def process_documents(ignored_files: list[str] | None = None) -> list[Document]:
+    """Load documents and split in chunks."""
+    if ignored_files is None:
+        ignored_files = []
     print(f"Loading documents from {source_directory}")
     documents = load_documents(source_directory, ignored_files)
     if not documents:
@@ -133,39 +141,43 @@ def process_documents(ignored_files: List[str] = []) -> List[Document]:
 
     # Linearize list entries
     for document in documents:
-        if 'emphasized_text_contents' in document.metadata:
-            document.metadata['emphasized_text_contents'] = ' '.join(document.metadata['emphasized_text_contents'])
-        if 'emphasized_text_tags' in document.metadata:
-            document.metadata['emphasized_text_tags'] = ' '.join(document.metadata['emphasized_text_tags'])
-        if 'link_urls' in document.metadata:
-            document.metadata['link_urls'] = ' '.join(document.metadata['link_urls'])
-        if 'link_texts' in document.metadata:
-            document.metadata['link_texts'] = ' '.join(document.metadata['link_texts'])
+        if "emphasized_text_contents" in document.metadata:
+            document.metadata["emphasized_text_contents"] = " ".join(
+                document.metadata["emphasized_text_contents"]
+            )
+        if "emphasized_text_tags" in document.metadata:
+            document.metadata["emphasized_text_tags"] = " ".join(
+                document.metadata["emphasized_text_tags"]
+            )
+        if "link_urls" in document.metadata:
+            document.metadata["link_urls"] = " ".join(document.metadata["link_urls"])
+        if "link_texts" in document.metadata:
+            document.metadata["link_texts"] = " ".join(document.metadata["link_texts"])
 
-    text_splitter = RecursiveCharacterTextSplitter(chunk_size=chunk_size, chunk_overlap=chunk_overlap)
+    text_splitter = RecursiveCharacterTextSplitter(
+        chunk_size=chunk_size, chunk_overlap=chunk_overlap
+    )
     documents = text_splitter.split_documents(documents)
     print(f"Split into {len(documents)} chunks of text (max. {chunk_size} tokens each)")
     return documents
 
 
-def batch_chromadb_insertions(chroma_client: API, documents: List[Document]) -> List[Document]:
-    """
-    Split the total documents to be inserted into batches of documents that the local chroma client can process
-    """
+def batch_chromadb_insertions(
+    chroma_client: API, documents: list[Document]
+) -> list[Document]:
+    """Split documents into batches supported by the local Chroma client."""
     # Get max batch size.
     max_batch_size = chroma_client.max_batch_size
     for i in range(0, len(documents), max_batch_size):
-        yield documents[i:i + max_batch_size]
+        yield documents[i : i + max_batch_size]
 
 
-def does_vectorstore_exist(persist_directory: str, embeddings: OllamaEmbeddings) -> bool:
-    """
-    Checks if vectorstore exists
-    """
+def does_vectorstore_exist(
+    persist_directory: str, embeddings: OllamaEmbeddings
+) -> bool:
+    """Checks if vectorstore exists."""
     db = Chroma(persist_directory=persist_directory, embedding_function=embeddings)
-    if not db.get()['documents']:
-        return False
-    return True
+    return bool(db.get()["documents"])
 
 
 def main():
@@ -173,30 +185,47 @@ def main():
     embeddings = Embeddings()
 
     # Chroma client
-    chroma_client = chromadb.PersistentClient(settings=CHROMA_SETTINGS, path=persist_directory)
+    chroma_client = chromadb.PersistentClient(
+        settings=CHROMA_SETTINGS, path=persist_directory
+    )
 
     if does_vectorstore_exist(persist_directory, embeddings):
         # Update and store locally vectorstore
         print(f"Appending to existing vectorstore at {persist_directory}")
-        db = Chroma(persist_directory=persist_directory, embedding_function=embeddings, client_settings=CHROMA_SETTINGS,
-                    client=chroma_client)
+        db = Chroma(
+            persist_directory=persist_directory,
+            embedding_function=embeddings,
+            client_settings=CHROMA_SETTINGS,
+            client=chroma_client,
+        )
         collection = db.get()
-        documents = process_documents([metadata['source'] for metadata in collection['metadatas']])
-        print(f"Creating embeddings. May take some minutes...")
-        add_documents_to_chromadb(db, batch_chromadb_insertions(chroma_client, documents))
+        documents = process_documents(
+            [metadata["source"] for metadata in collection["metadatas"]]
+        )
+        print("Creating embeddings. May take some minutes...")
+        add_documents_to_chromadb(
+            db, batch_chromadb_insertions(chroma_client, documents)
+        )
     else:
         # Create and store locally vectorstore
         print("Creating new vectorstore")
         documents = process_documents()
-        print(f"Creating embeddings. May take some minutes...")
+        print("Creating embeddings. May take some minutes...")
         # Create the db with the first batch of documents to insert
-        batched_chromadb_insertions = batch_chromadb_insertions(chroma_client, documents)
+        batched_chromadb_insertions = batch_chromadb_insertions(
+            chroma_client, documents
+        )
         created = False
         while not created:
             try:
                 first_insertion = next(batched_chromadb_insertions)
-                db = Chroma.from_documents(first_insertion, embeddings, persist_directory=persist_directory,
-                                           client_settings=CHROMA_SETTINGS, client=chroma_client)
+                db = Chroma.from_documents(
+                    first_insertion,
+                    embeddings,
+                    persist_directory=persist_directory,
+                    client_settings=CHROMA_SETTINGS,
+                    client=chroma_client,
+                )
                 created = True
             except ValueError as e:
                 print(f"Error: {e}\nSkipping this batch of documents")
@@ -206,7 +235,9 @@ def main():
         # Add the rest of batches of documents
         add_documents_to_chromadb(db, batched_chromadb_insertions)
 
-    print(f"Ingestion complete! You can now run the {CUSTOM_NAME} prototype to query your documents")
+    print(
+        f"Ingestion complete! You can now run the {CUSTOM_NAME} prototype to query your documents"
+    )
 
 
 def add_documents_to_chromadb(db, chromadb_insertion):

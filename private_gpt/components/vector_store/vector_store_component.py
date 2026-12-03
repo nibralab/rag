@@ -2,13 +2,16 @@ import logging
 import typing
 
 from injector import inject, singleton
-from llama_index.core import VectorStoreIndex
 from llama_index.core.indices.vector_store import VectorIndexRetriever
-from llama_index.core.vector_stores.types import BasePydanticVectorStore
 
-from private_gpt.open_ai.extensions.context_filter import ContextFilter
 from private_gpt.paths import local_data_path
-from private_gpt.settings.settings import Settings
+from private_gpt.settings.settings import Settings  # noqa: TC001
+
+if typing.TYPE_CHECKING:
+    from llama_index.core import VectorStoreIndex
+    from llama_index.core.vector_stores.types import BasePydanticVectorStore
+
+    from private_gpt.open_ai.extensions.context_filter import ContextFilter
 
 logger = logging.getLogger(__name__)
 

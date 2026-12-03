@@ -1,11 +1,15 @@
 import logging
+from typing import TYPE_CHECKING
 
 from injector import inject, singleton
-from llama_index.core.storage.docstore import BaseDocumentStore, SimpleDocumentStore
+from llama_index.core.storage.docstore import SimpleDocumentStore
 from llama_index.core.storage.index_store import SimpleIndexStore
-from llama_index.core.storage.index_store.types import BaseIndexStore
 
 from private_gpt.paths import local_data_path
+
+if TYPE_CHECKING:
+    from llama_index.core.storage.docstore import BaseDocumentStore
+    from llama_index.core.storage.index_store.types import BaseIndexStore
 
 logger = logging.getLogger(__name__)
 

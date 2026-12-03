@@ -2,12 +2,10 @@
 
 import itertools
 import logging
-from collections.abc import Iterable
 from pathlib import Path
-from typing import Any, cast
+from typing import TYPE_CHECKING, Any, cast
 
 import gradio as gr  # type: ignore
-from fastapi import FastAPI
 from gradio.themes.utils.colors import slate  # type: ignore
 from injector import inject, singleton
 from llama_index.core.llms import ChatMessage, ChatResponse, MessageRole
@@ -15,11 +13,22 @@ from pydantic import BaseModel, ConfigDict
 
 from private_gpt.constants import PROJECT_ROOT_PATH
 from private_gpt.di import global_injector
-from private_gpt.server.chat.chat_service import ChatService, CompletionGen
-from private_gpt.server.chunks.chunks_service import Chunk, ChunksService
-from private_gpt.server.ingest.ingest_service import IngestService
+from private_gpt.server.chat.chat_service import (
+    ChatService,  # noqa: TC001
+    CompletionGen,  # noqa: TC001
+)
+from private_gpt.server.chunks.chunks_service import (
+    Chunk,  # noqa: TC001
+    ChunksService,  # noqa: TC001
+)
+from private_gpt.server.ingest.ingest_service import IngestService  # noqa: TC001
 from private_gpt.settings.settings import settings
 from private_gpt.ui.images import logo_svg
+
+if TYPE_CHECKING:
+    from collections.abc import Iterable
+
+    from fastapi import FastAPI
 
 logger = logging.getLogger(__name__)
 
@@ -52,7 +61,7 @@ class Source(BaseModel):
     model_config = ConfigDict(frozen=True)
 
     @staticmethod
-    def curate_sources(sources: list[Chunk]) -> set["Source"]:
+    def curate_sources(sources: list[Chunk]) -> set[Source]:
         curated_sources = set()
 
         for chunk in sources:

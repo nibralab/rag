@@ -1,9 +1,12 @@
-from fastapi.testclient import TestClient
+from typing import TYPE_CHECKING
 
 from private_gpt.server.embeddings.embeddings_router import (
     EmbeddingsBody,
     EmbeddingsResponse,
 )
+
+if TYPE_CHECKING:
+    from fastapi.testclient import TestClient
 
 
 def test_embeddings_generation(test_client: TestClient) -> None:

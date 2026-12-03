@@ -1,9 +1,12 @@
 from pathlib import Path
-
-from fastapi.testclient import TestClient
+from typing import TYPE_CHECKING
 
 from private_gpt.server.chunks.chunks_router import ChunksBody, ChunksResponse
-from tests.fixtures.ingest_helper import IngestHelper
+
+if TYPE_CHECKING:
+    from fastapi.testclient import TestClient
+
+    from tests.fixtures.ingest_helper import IngestHelper
 
 
 def test_chunks_retrieval(test_client: TestClient, ingest_helper: IngestHelper) -> None:

@@ -1,9 +1,14 @@
+from typing import TYPE_CHECKING
+
 from injector import inject, singleton
 from llama_index.core.base.llms.generic_utils import messages_to_prompt
-from llama_index.core.llms import LLM, MockLLM
+from llama_index.core.llms import MockLLM
 
 from private_gpt.paths import models_path
-from private_gpt.settings.settings import Settings
+from private_gpt.settings.settings import Settings  # noqa: TC001
+
+if TYPE_CHECKING:
+    from llama_index.core.llms import LLM
 
 
 @singleton

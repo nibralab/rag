@@ -2,20 +2,24 @@ from typing import TYPE_CHECKING, Literal
 
 from injector import inject, singleton
 from llama_index.core import Settings, StorageContext, VectorStoreIndex
-from llama_index.core.schema import NodeWithScore
 from pydantic import BaseModel, Field
 
-from private_gpt.components.embedding.embedding_component import EmbeddingComponent
-from private_gpt.components.llm.llm_component import LLMComponent
-from private_gpt.components.node_store.node_store_component import NodeStoreComponent
-from private_gpt.components.vector_store.vector_store_component import (
-    VectorStoreComponent,
+from private_gpt.components.embedding.embedding_component import (
+    EmbeddingComponent,  # noqa: TC001
 )
-from private_gpt.open_ai.extensions.context_filter import ContextFilter
+from private_gpt.components.llm.llm_component import LLMComponent  # noqa: TC001
+from private_gpt.components.node_store.node_store_component import (
+    NodeStoreComponent,  # noqa: TC001
+)
+from private_gpt.components.vector_store.vector_store_component import (
+    VectorStoreComponent,  # noqa: TC001
+)
 from private_gpt.server.ingest.ingest_service import IngestedDoc
 
 if TYPE_CHECKING:
-    from llama_index.core.schema import RelatedNodeInfo
+    from llama_index.core.schema import NodeWithScore, RelatedNodeInfo
+
+    from private_gpt.open_ai.extensions.context_filter import ContextFilter
 
 
 class Chunk(BaseModel):
@@ -38,7 +42,7 @@ class Chunk(BaseModel):
     )
 
     @classmethod
-    def from_node(cls: type["Chunk"], node: NodeWithScore) -> "Chunk":
+    def from_node(cls: type[Chunk], node: NodeWithScore) -> Chunk:
         doc_id = node.node.ref_doc_id if node.node.ref_doc_id is not None else "-"
         return cls(
             object="context.chunk",
