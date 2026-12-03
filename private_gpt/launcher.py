@@ -1,4 +1,5 @@
 """FastAPI app creation, logger configuration and main API routes."""
+
 import logging
 from typing import Any
 
@@ -113,7 +114,14 @@ def create_app(root_injector: Injector) -> FastAPI:
                 CORSMiddleware,
                 allow_credentials=settings.server.cors.allow_credentials,
                 allow_origins=settings.server.cors.allow_origins,
-                allow_origin_regex=settings.server.cors.allow_origin_regex,
+                allow_origin_regex=(
+                    "|".join(
+                        f"(?:{pattern})"
+                        for pattern in settings.server.cors.allow_origin_regex
+                    )
+                    if settings.server.cors.allow_origin_regex
+                    else None
+                ),
                 allow_methods=settings.server.cors.allow_methods,
                 allow_headers=settings.server.cors.allow_headers,
             )

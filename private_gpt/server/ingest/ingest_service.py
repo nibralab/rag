@@ -4,16 +4,17 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any, AnyStr, Literal
 
 from injector import inject, singleton
-from llama_index import (
+from llama_index.core import (
     Document,
-    ServiceContext,
+    Settings,
+    SimpleDirectoryReader,
     StorageContext,
     VectorStoreIndex,
     load_index_from_storage,
 )
-from llama_index.node_parser import SentenceWindowNodeParser
-from llama_index.readers import JSONReader, StringIterableReader
-from llama_index.readers.file.base import DEFAULT_FILE_READER_CLS
+from llama_index.core.node_parser import SentenceWindowNodeParser
+from llama_index.core.readers import StringIterableReader
+from llama_index.core.readers.json import JSONReader
 from pydantic import BaseModel, Field
 
 from private_gpt.components.embedding.embedding_component import EmbeddingComponent
@@ -25,10 +26,10 @@ from private_gpt.components.vector_store.vector_store_component import (
 from private_gpt.paths import local_data_path
 
 if TYPE_CHECKING:
-    from llama_index.readers.base import BaseReader
+    from llama_index.core.readers.base import BaseReader
 
 # Patching the default file reader to support other file types
-FILE_READER_CLS = DEFAULT_FILE_READER_CLS.copy()
+FILE_READER_CLS = SimpleDirectoryReader.supported_suffix_fn()
 FILE_READER_CLS.update(
     {
         ".json": JSONReader,
@@ -70,15 +71,14 @@ class IngestService:
         node_store_component: NodeStoreComponent,
     ) -> None:
         self.llm_service = llm_component
+        Settings.llm = llm_component.llm
+        Settings.embed_model = embedding_component.embedding_model
+        Settings.node_parser = SentenceWindowNodeParser.from_defaults()
+        self.embed_model = embedding_component.embedding_model
         self.storage_context = StorageContext.from_defaults(
             vector_store=vector_store_component.vector_store,
             docstore=node_store_component.doc_store,
             index_store=node_store_component.index_store,
-        )
-        self.ingest_service_context = ServiceContext.from_defaults(
-            llm=self.llm_service.llm,
-            embed_model=embedding_component.embedding_model,
-            node_parser=SentenceWindowNodeParser.from_defaults(),
         )
 
     def ingest(self, file_name: str, file_data: AnyStr | Path) -> list[IngestedDoc]:
@@ -142,7 +142,7 @@ class IngestService:
             # Load the index from storage and insert new documents,
             index = load_index_from_storage(
                 storage_context=self.storage_context,
-                service_context=self.ingest_service_context,
+                embed_model=self.embed_model,
                 store_nodes_override=True,  # Force store nodes in index and document stores
                 show_progress=True,
             )
@@ -153,7 +153,7 @@ class IngestService:
             VectorStoreIndex.from_documents(
                 documents,
                 storage_context=self.storage_context,
-                service_context=self.ingest_service_context,
+                embed_model=self.embed_model,
                 store_nodes_override=True,  # Force store nodes in index and document stores
                 show_progress=True,
             )
@@ -209,7 +209,7 @@ class IngestService:
         # Load the index with store_nodes_override=True to be able to delete them
         index = load_index_from_storage(
             storage_context=self.storage_context,
-            service_context=self.ingest_service_context,
+            embed_model=self.embed_model,
             store_nodes_override=True,  # Force store nodes in index and document stores
             show_progress=True,
         )

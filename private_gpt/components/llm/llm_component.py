@@ -1,7 +1,6 @@
 from injector import inject, singleton
-from llama_index.llms import MockLLM
-from llama_index.llms.base import LLM
-from llama_index.llms.llama_utils import completion_to_prompt, messages_to_prompt
+from llama_index.core.base.llms.generic_utils import messages_to_prompt
+from llama_index.core.llms import LLM, MockLLM
 
 from private_gpt.paths import models_path
 from private_gpt.settings.settings import Settings
@@ -15,7 +14,7 @@ class LLMComponent:
     def __init__(self, settings: Settings) -> None:
         match settings.llm.mode:
             case "local":
-                from llama_index.llms import LlamaCPP
+                from llama_index.llms.llama_cpp import LlamaCPP  # type: ignore[import-not-found]
 
                 self.llm = LlamaCPP(
                     model_path=str(models_path / settings.local.llm_hf_model_file),
@@ -28,7 +27,6 @@ class LLMComponent:
                     model_kwargs={"n_gpu_layers": -1},
                     # transform inputs into Llama2 format
                     messages_to_prompt=messages_to_prompt,
-                    completion_to_prompt=completion_to_prompt,
                     verbose=True,
                 )
 
@@ -39,7 +37,7 @@ class LLMComponent:
                     endpoint_name=settings.sagemaker.llm_endpoint_name,
                 )
             case "openai":
-                from llama_index.llms import OpenAI
+                from llama_index.llms.openai import OpenAI
 
                 openai_settings = settings.openai.api_key
                 self.llm = OpenAI(api_key=openai_settings)

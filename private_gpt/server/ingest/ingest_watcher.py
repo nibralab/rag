@@ -1,3 +1,4 @@
+import os
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
@@ -22,11 +23,11 @@ class IngestWatcher:
         class Handler(FileSystemEventHandler):
             def on_modified(self, event: DirModifiedEvent | FileModifiedEvent) -> None:
                 if isinstance(event, FileModifiedEvent):
-                    on_file_changed(Path(event.src_path))
+                    on_file_changed(Path(os.fsdecode(event.src_path)))
 
             def on_created(self, event: DirCreatedEvent | FileCreatedEvent) -> None:
                 if isinstance(event, FileCreatedEvent):
-                    on_file_changed(Path(event.src_path))
+                    on_file_changed(Path(os.fsdecode(event.src_path)))
 
         event_handler = Handler()
         observer: Any = Observer()

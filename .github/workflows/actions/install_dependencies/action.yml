@@ -4,11 +4,11 @@ inputs:
   python_version:
     required: true
     type: string
-    default: "3.11.4"
+    default: "3.14"
   poetry_version:
     required: true
     type: string
-    default: "1.5.1"
+    default: "2.5.2"
 
 runs:
   using: composite
@@ -27,4 +27,3 @@ runs:
     - name: Install Dependencies
       run: poetry install --with ui --no-root
       shell: bash
-

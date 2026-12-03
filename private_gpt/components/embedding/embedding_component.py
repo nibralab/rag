@@ -1,6 +1,6 @@
 from injector import inject, singleton
-from llama_index import MockEmbedding
-from llama_index.embeddings.base import BaseEmbedding
+from llama_index.core.base.embeddings.base import BaseEmbedding
+from llama_index.core.embeddings import MockEmbedding
 
 from private_gpt.paths import models_cache_path
 from private_gpt.settings.settings import Settings
@@ -14,7 +14,9 @@ class EmbeddingComponent:
     def __init__(self, settings: Settings) -> None:
         match settings.llm.mode:
             case "local":
-                from llama_index.embeddings import HuggingFaceEmbedding
+                from llama_index.embeddings.huggingface import (  # type: ignore[import-not-found]
+                    HuggingFaceEmbedding,
+                )
 
                 self.embedding_model = HuggingFaceEmbedding(
                     model_name=settings.local.embedding_hf_model_name,
@@ -30,7 +32,7 @@ class EmbeddingComponent:
                     endpoint_name=settings.sagemaker.embedding_endpoint_name,
                 )
             case "openai":
-                from llama_index import OpenAIEmbedding
+                from llama_index.embeddings.openai import OpenAIEmbedding
 
                 openai_settings = settings.openai.api_key
                 self.embedding_model = OpenAIEmbedding(api_key=openai_settings)

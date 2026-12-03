@@ -1,13 +1,11 @@
 from injector import inject, singleton
-from llama_index import ServiceContext, StorageContext, VectorStoreIndex
-from llama_index.chat_engine import ContextChatEngine
-from llama_index.chat_engine.types import (
-    BaseChatEngine,
-)
-from llama_index.indices.postprocessor import MetadataReplacementPostProcessor
-from llama_index.llm_predictor.utils import stream_chat_response_to_tokens
-from llama_index.llms import ChatMessage
-from llama_index.types import TokenGen
+from llama_index.core import Settings, StorageContext, VectorStoreIndex
+from llama_index.core.base.llms.types import ChatResponseGen
+from llama_index.core.chat_engine import ContextChatEngine
+from llama_index.core.chat_engine.types import BaseChatEngine
+from llama_index.core.llms import ChatMessage
+from llama_index.core.postprocessor import MetadataReplacementPostProcessor
+from llama_index.core.types import TokenGen
 from pydantic import BaseModel
 
 from private_gpt.components.embedding.embedding_component import EmbeddingComponent
@@ -30,6 +28,12 @@ class CompletionGen(BaseModel):
     sources: list[Chunk] | None = None
 
 
+def _stream_chat_response_to_tokens(response: ChatResponseGen) -> TokenGen:
+    for chat_response in response:
+        if chat_response.delta is not None:
+            yield chat_response.delta
+
+
 @singleton
 class ChatService:
     @inject
@@ -41,19 +45,18 @@ class ChatService:
         node_store_component: NodeStoreComponent,
     ) -> None:
         self.llm_service = llm_component
+        Settings.llm = llm_component.llm
+        Settings.embed_model = embedding_component.embedding_model
         self.vector_store_component = vector_store_component
         self.storage_context = StorageContext.from_defaults(
             vector_store=vector_store_component.vector_store,
             docstore=node_store_component.doc_store,
             index_store=node_store_component.index_store,
         )
-        self.service_context = ServiceContext.from_defaults(
-            llm=llm_component.llm, embed_model=embedding_component.embedding_model
-        )
         self.index = VectorStoreIndex.from_vector_store(
             vector_store_component.vector_store,
             storage_context=self.storage_context,
-            service_context=self.service_context,
+            embed_model=embedding_component.embedding_model,
             show_progress=True,
         )
 
@@ -65,7 +68,7 @@ class ChatService:
         )
         return ContextChatEngine.from_defaults(
             retriever=vector_index_retriever,
-            service_context=self.service_context,
+            llm=self.llm_service.llm,
             node_postprocessors=[
                 MetadataReplacementPostProcessor(target_metadata_key="window"),
             ],
@@ -93,7 +96,7 @@ class ChatService:
         else:
             stream = self.llm_service.llm.stream_chat(messages)
             completion_gen = CompletionGen(
-                response=stream_chat_response_to_tokens(stream)
+                response=_stream_chat_response_to_tokens(stream)
             )
         return completion_gen
 

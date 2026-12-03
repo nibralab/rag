@@ -30,9 +30,9 @@ setup scenarios. But if you are looking for a quick setup guide, here it is:
 git clone https://github.com/imartinez/privateGPT
 cd privateGPT
 
-# Install Python 3.11
-pyenv install 3.11
-pyenv local 3.11
+# Install Python 3.14
+pyenv install 3.14
+pyenv local 3.14
 
 # Install dependencies
 poetry install --with ui,local
@@ -65,15 +65,14 @@ http://localhost:8001/
   cd privateGPT
 ```
 
-* Install Python 3.11. Ideally through a python version manager like `pyenv`.
-  Python 3.12
-  should work too. Earlier python versions are not supported.
+* Install Python 3.14. Ideally through a python version manager like `pyenv`.
+  Earlier Python versions are not supported.
     * osx/linux: [pyenv](https://github.com/pyenv/pyenv)
     * windows: [pyenv-win](https://github.com/pyenv-win/pyenv-win)
 
 ```  
-pyenv install 3.11
-pyenv local 3.11
+pyenv install 3.14
+pyenv local 3.14
 ```
 
 * Install [Poetry](https://python-poetry.org/docs/#installing-with-the-official-installer) for dependency management:

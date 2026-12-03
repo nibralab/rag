@@ -1,9 +1,19 @@
-from typing import Any
+from __future__ import annotations
 
-from llama_index.schema import BaseNode, MetadataMode
-from llama_index.vector_stores import ChromaVectorStore
-from llama_index.vector_stores.chroma import chunk_list
-from llama_index.vector_stores.utils import node_to_metadata_dict
+from typing import TYPE_CHECKING, Any, cast
+
+from llama_index.core.schema import BaseNode, MetadataMode
+from llama_index.core.vector_stores.utils import node_to_metadata_dict
+from llama_index.vector_stores.chroma.base import (  # type: ignore[import-not-found]
+    ChromaVectorStore,
+    chunk_list,
+)
+
+if TYPE_CHECKING:
+    from collections.abc import Mapping, Sequence
+
+    from chromadb.api.types import Metadatas  # type: ignore[import-not-found]
+    from llama_index.core.schema import BaseNode
 
 
 class BatchedChromaVectorStore(ChromaVectorStore):
@@ -44,7 +54,7 @@ class BatchedChromaVectorStore(ChromaVectorStore):
         )
         self.chroma_client = chroma_client
 
-    def add(self, nodes: list[BaseNode], **add_kwargs: Any) -> list[str]:
+    def add(self, nodes: Sequence[BaseNode], **add_kwargs: Any) -> list[str]:
         """Add nodes to index, batching the insertion to avoid issues.
 
         Args:
@@ -58,12 +68,12 @@ class BatchedChromaVectorStore(ChromaVectorStore):
             raise ValueError("Collection not initialized")
 
         max_chunk_size = self.chroma_client.max_batch_size
-        node_chunks = chunk_list(nodes, max_chunk_size)
+        node_chunks = chunk_list(list(nodes), max_chunk_size)
 
         all_ids = []
         for node_chunk in node_chunks:
-            embeddings = []
-            metadatas = []
+            embeddings: list[Sequence[float]] = []
+            metadatas: list[Mapping[str, Any]] = []
             ids = []
             documents = []
             for node in node_chunk:
@@ -79,7 +89,7 @@ class BatchedChromaVectorStore(ChromaVectorStore):
             self._collection.add(
                 embeddings=embeddings,
                 ids=ids,
-                metadatas=metadatas,
+                metadatas=cast("Metadatas", metadatas),
                 documents=documents,
             )
             all_ids.extend(ids)

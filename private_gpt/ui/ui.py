@@ -1,16 +1,17 @@
 """This file should be imported only and only if you want to run the UI locally."""
+
 import itertools
 import logging
 from collections.abc import Iterable
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 import gradio as gr  # type: ignore
 from fastapi import FastAPI
 from gradio.themes.utils.colors import slate  # type: ignore
 from injector import inject, singleton
-from llama_index.llms import ChatMessage, ChatResponse, MessageRole
-from pydantic import BaseModel
+from llama_index.core.llms import ChatMessage, ChatResponse, MessageRole
+from pydantic import BaseModel, ConfigDict
 
 from private_gpt.constants import PROJECT_ROOT_PATH
 from private_gpt.di import global_injector
@@ -29,6 +30,18 @@ AVATAR_BOT = THIS_DIRECTORY_RELATIVE / "avatar-bot.ico"
 UI_TAB_TITLE = "My Private GPT"
 
 SOURCES_SEPARATOR = "\n\n Sources: \n"
+UI_CSS = (
+    ".logo { "
+    "display:flex;"
+    "background-color: #C7BAFF;"
+    "height: 80px;"
+    "border-radius: 8px;"
+    "align-content: center;"
+    "justify-content: center;"
+    "align-items: center;"
+    "}"
+    ".logo img { height: 25% }"
+)
 
 
 class Source(BaseModel):
@@ -36,8 +49,7 @@ class Source(BaseModel):
     page: str
     text: str
 
-    class Config:
-        frozen = True
+    model_config = ConfigDict(frozen=True)
 
     @staticmethod
     def curate_sources(sources: list[Chunk]) -> set["Source"]:
@@ -69,7 +81,7 @@ class PrivateGptUi:
         self._chunks_service = chunks_service
 
         # Cache the UI blocks
-        self._ui_block = None
+        self._ui_block: gr.Blocks | None = None
 
     def _chat(self, message: str, history: list[list[str]], mode: str, *_: Any) -> Any:
         def yield_deltas(completion_gen: CompletionGen) -> Iterable[str]:
@@ -164,20 +176,7 @@ class PrivateGptUi:
 
     def _build_ui_blocks(self) -> gr.Blocks:
         logger.debug("Creating the UI blocks")
-        with gr.Blocks(
-            title=UI_TAB_TITLE,
-            theme=gr.themes.Soft(primary_hue=slate),
-            css=".logo { "
-            "display:flex;"
-            "background-color: #C7BAFF;"
-            "height: 80px;"
-            "border-radius: 8px;"
-            "align-content: center;"
-            "justify-content: center;"
-            "align-items: center;"
-            "}"
-            ".logo img { height: 25% }",
-        ) as blocks:
+        with gr.Blocks(title=UI_TAB_TITLE) as blocks:
             with gr.Row():
                 gr.HTML(f"<div class='logo'/><img src={logo_svg} alt=PrivateGPT></div")
 
@@ -210,13 +209,14 @@ class PrivateGptUi:
                         self._list_ingested_files,
                         outputs=ingested_dataset,
                     )
-                    ingested_dataset.render()
+                    ingested_dataset.render()  # type: ignore[no-untyped-call]
                 with gr.Column(scale=7):
                     _ = gr.ChatInterface(
                         self._chat,
+                        api_visibility="undocumented",
                         chatbot=gr.Chatbot(
                             label=f"LLM: {settings().llm.mode}",
-                            show_copy_button=True,
+                            buttons=["copy"],
                             render=False,
                             avatar_images=(
                                 None,
@@ -225,7 +225,7 @@ class PrivateGptUi:
                         ),
                         additional_inputs=[mode, upload_button],
                     )
-        return blocks
+        return cast("gr.Blocks", blocks)
 
     def get_ui_blocks(self) -> gr.Blocks:
         if self._ui_block is None:
@@ -236,11 +236,21 @@ class PrivateGptUi:
         blocks = self.get_ui_blocks()
         blocks.queue()
         logger.info("Mounting the gradio UI, at path=%s", path)
-        gr.mount_gradio_app(app, blocks, path=path)
+        gr.mount_gradio_app(
+            app,
+            blocks,
+            path=path,
+            theme=gr.themes.Soft(primary_hue=slate),
+            css=UI_CSS,
+        )
 
 
 if __name__ == "__main__":
     ui = global_injector.get(PrivateGptUi)
     _blocks = ui.get_ui_blocks()
     _blocks.queue()
-    _blocks.launch(debug=False, show_api=False)
+    _blocks.launch(
+        debug=False,
+        theme=gr.themes.Soft(primary_hue=slate),
+        css=UI_CSS,
+    )

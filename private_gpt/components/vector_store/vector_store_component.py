@@ -2,11 +2,10 @@ import logging
 import typing
 
 from injector import inject, singleton
-from llama_index import VectorStoreIndex
-from llama_index.indices.vector_store import VectorIndexRetriever
-from llama_index.vector_stores.types import VectorStore
+from llama_index.core import VectorStoreIndex
+from llama_index.core.indices.vector_store import VectorIndexRetriever
+from llama_index.core.vector_stores.types import BasePydanticVectorStore
 
-from private_gpt.components.vector_store.batched_chroma import BatchedChromaVectorStore
 from private_gpt.open_ai.extensions.context_filter import ContextFilter
 from private_gpt.paths import local_data_path
 from private_gpt.settings.settings import Settings
@@ -35,12 +34,16 @@ def _chromadb_doc_id_metadata_filter(
 
 @singleton
 class VectorStoreComponent:
-    vector_store: VectorStore
+    vector_store: BasePydanticVectorStore
 
     @inject
     def __init__(self, settings: Settings) -> None:
         match settings.vectorstore.database:
             case "chroma":
+                from private_gpt.components.vector_store.batched_chroma import (
+                    BatchedChromaVectorStore,
+                )
+
                 try:
                     import chromadb  # type: ignore
                     from chromadb.config import (  # type: ignore
@@ -63,7 +66,7 @@ class VectorStoreComponent:
                 )  # TODO
 
                 self.vector_store = typing.cast(
-                    VectorStore,
+                    "BasePydanticVectorStore",
                     BatchedChromaVectorStore(
                         chroma_client=chroma_client, chroma_collection=chroma_collection
                     ),
@@ -84,7 +87,7 @@ class VectorStoreComponent:
                         **settings.qdrant.model_dump(exclude_none=True)
                     )
                 self.vector_store = typing.cast(
-                    VectorStore,
+                    "BasePydanticVectorStore",
                     QdrantVectorStore(
                         client=client,
                         collection_name="make_this_parameterizable_per_api_call",

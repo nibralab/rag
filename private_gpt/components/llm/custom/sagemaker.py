@@ -7,37 +7,35 @@ import logging
 from typing import TYPE_CHECKING, Any
 
 import boto3  # type: ignore
-from llama_index.bridge.pydantic import Field
-from llama_index.llms import (
-    CompletionResponse,
-    CustomLLM,
-    LLMMetadata,
-)
-from llama_index.llms.base import (
-    llm_chat_callback,
-    llm_completion_callback,
-)
-from llama_index.llms.generic_utils import (
+from llama_index.core.base.llms.generic_utils import (
     completion_response_to_chat_response,
     stream_completion_response_to_chat_response,
 )
-from llama_index.llms.llama_utils import (
-    completion_to_prompt as generic_completion_to_prompt,
-)
-from llama_index.llms.llama_utils import (
+from llama_index.core.base.llms.generic_utils import (
     messages_to_prompt as generic_messages_to_prompt,
+)
+from llama_index.core.bridge.pydantic import Field
+from llama_index.core.llms import CompletionResponse, CustomLLM, LLMMetadata
+from llama_index.core.llms.callbacks import (
+    llm_chat_callback,
+    llm_completion_callback,
 )
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
-    from llama_index.callbacks import CallbackManager
-    from llama_index.llms import (
+    from llama_index.core.callbacks import CallbackManager
+    from llama_index.core.llms import (
         ChatMessage,
         ChatResponse,
         ChatResponseGen,
         CompletionResponseGen,
     )
+
+
+def _completion_to_prompt(prompt: str) -> str:
+    return prompt
+
 
 logger = logging.getLogger(__name__)
 
@@ -162,7 +160,7 @@ class SagemakerLLM(CustomLLM):
         model_kwargs.update({"n_ctx": context_window, "verbose": verbose})
 
         messages_to_prompt = messages_to_prompt or generic_messages_to_prompt
-        completion_to_prompt = completion_to_prompt or generic_completion_to_prompt
+        completion_to_prompt = completion_to_prompt or _completion_to_prompt
 
         generate_kwargs = generate_kwargs or {}
         generate_kwargs.update(

@@ -26,7 +26,7 @@ class CorsSettings(BaseModel):
         description="A list of origins that should be permitted to make cross-origin requests.",
         default=[],
     )
-    allow_origin_regex: list[str] = Field(
+    allow_origin_regex: list[str] | None = Field(
         description="A regex string to match against origins that should be permitted to make cross-origin requests.",
         default=None,
     )
