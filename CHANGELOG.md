@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.1.1](https://github.com/nibralab/rag/compare/v0.1.0...v0.1.1) (2026-12-03)
+
+
+### Bug Fixes
+
+* pytest/Gradio deprecation warnings ([fbfb2c3](https://github.com/nibralab/rag/commit/fbfb2c3b37090d7b753ca8b9934f61ab44d4bfa7))
+* style/formatting issues ([56e482f](https://github.com/nibralab/rag/commit/56e482f26abd32111b59484b0dcb3c363300d564))
+
 ## [0.1.0](https://github.com/nibralab/rag/compare/v0.0.2...v0.1.0) (2023-11-23)
 
 
