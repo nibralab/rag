@@ -202,9 +202,12 @@ class PrivateGptUi:
                         file_count="multiple",
                         size="sm",
                     )
-                    ingested_dataset = gr.List(
+                    ingested_dataset = gr.Dataframe(
                         self._list_ingested_files,
                         headers=["File name"],
+                        row_count=1,
+                        column_count=1,
+                        type="array",
                         label="Ingested Files",
                         interactive=False,
                         render=False,  # Rendered under the button
